@@ -15,8 +15,11 @@ lighting, haptics and a proper mobile shell.
 
 ## Install
 
-Download the latest `bastion-afterdark-x.y.z.apk` from the
-[Releases](../../releases/latest) page and open it on your device. Android 7.0 or newer.
+**[Download bastion-afterdark-1.0.0.apk](https://github.com/VeigaPunk/bastion-afterdark/raw/main/release/bastion-afterdark-1.0.0.apk)**
+and open it on your device (Android 7.0 or newer). You may need to allow installs from your browser
+or file manager. The signed APK also lives in [`release/`](release/) with its checksum, and on the
+[Releases](../../releases) page.
+
 The game needs no account, no network and no permissions beyond vibration.
 
 ## How to play

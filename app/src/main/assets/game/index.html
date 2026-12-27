@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b110f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+<title>Bastion Afterdark</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body data-screen="boot">
+<div id="boot">Still here? Update "Android System WebView" in the Play Store, then reopen the game.</div>
+<canvas id="game" width="640" height="400" aria-label="Arena battlefield"></canvas>
+<div id="danger" aria-hidden="true"></div>
+<div id="hit" aria-hidden="true"></div>
+
+<div id="controls" hidden>
+  <div class="stick" data-player="0" data-kind="move"><span></span><b>MOVE</b></div>
+  <div class="stick" data-player="0" data-kind="aim"><span></span><b>AIM + FIRE</b></div>
+  <div class="ctl fire" data-ctl="fire" data-player="0"><i>AUTO</i></div>
+  <div class="ctl weapon" data-ctl="weapon" data-player="0"><small>WEAPON</small><i></i></div>
+  <div class="stick p2" data-player="1" data-kind="move"><span></span><b>P2 MOVE</b></div>
+  <div class="ctl fire p2" data-ctl="fire" data-player="1"><i>FIRE</i></div>
+  <div class="ctl weapon p2" data-ctl="weapon" data-player="1"><small>P2 WEAPON</small><i></i></div>
+</div>
+
+<div id="hud" hidden>
+  <div class="hud-col left">
+    <div class="line" data-f="wave"></div>
+    <div class="sub" data-f="left"></div>
+    <div class="vitals" data-player="0"><div class="tag"><b>P1</b><span data-f="hp0"></span></div><div class="bar hp"><i></i></div><div class="ammo" data-f="ammo0"></div><div class="gun" data-f="gun0"></div></div>
+  </div>
+  <div class="hud-col right">
+    <button id="pause" aria-label="Pause" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div class="line" data-f="score"></div>
+    <div class="streak"><b data-f="mult"></b><div class="bar"><i></i></div></div>
+    <div class="vitals p2" data-player="1"><div class="tag"><b>P2</b><span data-f="hp1"></span></div><div class="bar hp"><i></i></div><div class="ammo" data-f="ammo1"></div><div class="gun" data-f="gun1"></div></div>
+  </div>
+  <div id="clock" hidden></div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+<div id="count" aria-hidden="true" hidden></div>
+<section id="panel" aria-label="Game menu"></section>
+<div id="probe" aria-hidden="true"></div>
+<noscript>JavaScript is required.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

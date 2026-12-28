@@ -13,8 +13,9 @@ final class GameUITests: XCTestCase {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
 
+    /// The first page load after a cold boot can take a cloud Mac over a minute.
     private func see(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(control(text).waitForExistence(timeout: 30), "no \"\(text)\" on screen", file: file, line: line)
+        XCTAssertTrue(control(text).waitForExistence(timeout: 120), "no \"\(text)\" on screen", file: file, line: line)
     }
 
     private func tap(_ text: String, file: StaticString = #filePath, line: UInt = #line) {

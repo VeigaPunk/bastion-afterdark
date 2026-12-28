@@ -69,6 +69,10 @@ keyPassword=...
 Put it in the project root, or pass `-PsigningProps=/path/to/signing.properties`.
 `storeFile` is resolved relative to that file.
 
+To publish a version: commit the signed APK as `release/bastion-afterdark-<version>.apk` with its
+line in `release/SHA256SUMS` and a `release/NOTES-<version>.md`, then run the **Release** workflow
+from the Actions tab with that version. It creates the tag and the GitHub Release.
+
 ## How it is put together
 
 The game itself is plain HTML5 Canvas and ES modules with no framework, no bundler and no

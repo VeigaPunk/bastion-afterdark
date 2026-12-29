@@ -48,6 +48,15 @@ Controller 1 is player one, controller 2 is player two. Touch controls hide for 
 they pick up a controller. Settings cover volume, music, screen shake, haptics, a left-handed layout
 and an optional auto-fire assist.
 
+## iPhone and iPad
+
+The same game runs on iOS 16 and newer from `ios/`: a small Swift app around the web files the Android app bundles.
+It is not on the App Store. Install the `.ipa` with [SideStore](https://sidestore.io), AltStore or Sideloadly, which
+sign it with your own Apple ID. With a free Apple ID the signature lasts 7 days, and SideStore and AltStore renew it.
+
+The `iOS` workflow builds the `.ipa` on a GitHub Mac (artifact `bastion-afterdark-ipa`), checks it and plays the game in an iPhone
+simulator. It has not been tried on a physical iPhone yet.
+
 ## Build
 
 Requirements: JDK 17+, the Android SDK (platform 36), and Node 22+ for the tests.

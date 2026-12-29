@@ -1,0 +1,9 @@
+{
+  "tag": "v1.0.0",
+  "title": "Bastion Afterdark 1.0.0",
+  "file": "bastion-afterdark-1.0.0.ipa",
+  "run": 52388658418,
+  "artifact": "bastion-afterdark-ipa",
+  "sha256": "1a8cd9af2c4d239ff5f257cb47901d0857be8e2e040413cb51c88745c734530a",
+  "notes": "## iPhone\n\n`bastion-afterdark-1.0.0.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.\n\nSHA-256: `1a8cd9af2c4d239ff5f257cb47901d0857be8e2e040413cb51c88745c734530a`\n"
+}

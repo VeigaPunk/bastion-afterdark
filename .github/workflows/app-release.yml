@@ -41,7 +41,7 @@ jobs:
           done < <(jq -er '.files[] | [.name, .branch, .path, .sha256] | @tsv' .github/app-release.json)
           while IFS=$'\t' read -r run artifact name sum; do
             gh run download "$run" --name "$artifact" --dir "built-$name" < /dev/null
-            mv "$(find "built-$name" -name '*.ipa' | head -n 1)" "files/$name"
+            mv "$(find "built-$name" -type f -name '*.ipa' | head -n 1)" "files/$name"
             echo "$sum  files/$name" | sha256sum --check -
           done < <(jq -r '(.ipas // [.ipa // empty])[] | [.run, .artifact, .name, .sha256] | @tsv' .github/app-release.json)
           get notes > notes.md

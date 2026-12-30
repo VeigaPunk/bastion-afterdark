@@ -25,6 +25,8 @@ const HOLD = 1.35; // seconds of countdown after a resume
    It only ever steps down, so a struggling phone settles instead of oscillating. */
 const QUALITY = [{ res: 1, lights: true }, { res: .75, lights: false }, { res: .5, lights: false }];
 let quality = 0, slow = 0;
+/* Native shell pause (iOS Control Center or app switcher): the page stays visible, so hold the arena frame. */
+let shellPaused = false, shellDraw = false;
 function govern(elapsed) {
   if (elapsed >= .1) return; // a stall (app switch, GC, re-bake), not a slow device
   slow = elapsed > .024 ? slow + 2 : Math.max(0, slow - 1);
@@ -57,9 +59,10 @@ const input = new Input(document.querySelector('#controls'), canvas, {
   accept: () => ui.accept(),
   start: () => { if (state === 'paused') action('resume'); else ui.accept(); },
   quick: n => { if (state === 'title') action(['solo', 'coop', 'deathmatch'][n]); else if (state === 'room') action('room' + n); },
-  scheme: () => relayout(),
+  scheme: (i, s) => { relayout(); if (i === 0 && state === 'room') ui.roomHint(s); },
   lost: () => { if (state === 'playing') pause(); },
 });
+ui.panel.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') input.setScheme(0, 'touch'); }, true);
 
 /* ---------- screens ---------- */
 function setState(next, data) {
@@ -69,7 +72,7 @@ function setState(next, data) {
   input.clear();
   ui.show(next, data);
   platform.keepScreenOn(next === 'playing');
-  if (next !== 'playing') document.querySelector('#danger').classList.remove('on');
+  if (next !== 'playing') ui.flag('danger', document.querySelector('#danger'), 'on', false);
   relayout();
 }
 const inRun = () => RUN_SCREENS.includes(state) || (state === 'settings' && settingsFrom === 'paused');
@@ -125,11 +128,11 @@ function drain() {
   for (const e of run.events) switch (e.t) {
     case 'sfx': audio.play(e.a, e.b); break;
     case 'toast': ui.toast(e.a, e.b, /UNLOCKED|CLEAR$/.test(e.a) ? 'gold' : e.b <= 1.2 ? 'small' : ''); break;
-    case 'hurt': platform.haptic('medium'); input.rumble(e.a, .5, .8, 120); hitEl.classList.remove('on'); void hitEl.offsetWidth; hitEl.classList.add('on'); break;
+    case 'hurt': platform.haptic('medium'); if (options.haptics) input.rumble(e.a, .5, .8, 120); hitEl.classList.remove('on'); void hitEl.offsetWidth; hitEl.classList.add('on'); break;
     case 'kill': renderer.pop(e.a); break;
     case 'spark': renderer.spark(e.a, e.b); break;
-    case 'down': platform.haptic('death'); input.rumble(e.a, 1, 1, 380); break;
-    case 'explode': platform.haptic('heavy'); for (let i = 0; i < input.players; i++) input.rumble(i, .9, .3, 180); break;
+    case 'down': platform.haptic('death'); if (options.haptics) input.rumble(e.a, 1, 1, 380); break;
+    case 'explode': platform.haptic('heavy'); if (options.haptics) for (let i = 0; i < input.players; i++) input.rumble(i, .9, .3, 180); break;
     case 'unlock': platform.haptic('unlock'); break;
     case 'pickup': platform.haptic('tick'); break;
     case 'wave': records.wave = Math.max(records.wave, e.a); saveRecords(records); break;
@@ -148,6 +151,7 @@ function relayout() {
   input.sticks.forEach((s, i) => { s.move.home = place.homes[i].move; s.aim.home = place.homes[i].aim; });
   renderer.lights = QUALITY[quality].lights;
   renderer.resize(place.scale * QUALITY[quality].res);
+  if (shellPaused) shellDraw = true;
 }
 const view = { shake: true, playing: true, guide: [false, false], pointer: null, dt: 0 };
 
@@ -195,7 +199,10 @@ function frame(now) {
   view.shake = live && options.shake && state === 'playing';
   view.guide[0] = input.scheme[0] !== 'keys'; view.guide[1] = true;
   view.pointer = live && input.scheme[0] === 'keys' && input.pointer.aim ? input.pointer : null;
-  renderer.draw(live ? run : demo, live ? (state === 'playing' ? acc / STEP : 1) : Math.min(1, demoAcc / STEP), view);
+  if (!shellPaused || state !== 'paused' || shellDraw) {
+    renderer.draw(live ? run : demo, live ? (state === 'playing' ? acc / STEP : 1) : Math.min(1, demoAcc / STEP), view);
+    shellDraw = false;
+  }
 }
 
 /* The title screen plays itself: a bot holds the line behind the menus. */
@@ -225,7 +232,10 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('selectstart', e => e.preventDefault());
 
 window.__bastionBack = goBack;
-window.__bastionLifecycle = phase => (phase === 'pause' ? background() : foreground());
+window.__bastionLifecycle = phase => {
+  shellPaused = phase === 'pause'; shellDraw = true;
+  if (shellPaused) background(); else foreground();
+};
 /** Safe-area insets in CSS px, for WebViews that don't report env(safe-area-inset-*). */
 window.__bastionInsets = (l, t, r, b) => { Object.assign(ui.native, { l, t, r, b }); relayout(); };
 

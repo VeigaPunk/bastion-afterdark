@@ -238,13 +238,13 @@ export class Renderer {
         if (p.type === 'brute' && !p.dead) { R('#162019', x - 12, y - 21, 24, 3); R('#c0b579', x - 12, y - 21, 24 * Math.max(0, p.hp) / p.maxHp, 3); }
         continue;
       }
-      if (p.hp <= 0) { this.text(c, sim.mode === 'deathmatch' ? String(Math.max(1, Math.ceil(p.respawn))) : 'DOWN', x, y, 9, p.id ? '#f4a867' : '#c8f07b', 'center'); continue; }
+      if (p.hp <= 0) { this.text(c, sim.mode === 'deathmatch' ? String(Math.max(1, Math.ceil(p.respawn))) : 'DOWN', x, y, 12, p.id ? '#f4a867' : '#c8f07b', 'center'); continue; }
       c.globalAlpha = p.invuln > 0 && Math.sin(sim.time * 35) > 0 ? .5 : 1;
       this.body(c, x, y, p.face, 'player', p.id, p.moving ? p.step : 1);
       c.globalAlpha = 1;
       if (p.muzzle > 0) this.muzzle(c, p, x, y);
-      if (sim.players.length > 1) this.text(c, 'P' + (p.id + 1), x, y - 15, 7, p.id ? '#f4a867' : '#d9f1bb', 'center');
-      if (p.dry > 0 && p.ammo < WEAPONS[p.weapon].cost) this.text(c, 'NO ROUNDS', x, y + 22, 7, '#f4a867', 'center');
+      if (sim.players.length > 1) this.text(c, 'P' + (p.id + 1), x, y - 20, 11, p.id ? '#f4a867' : '#d9f1bb', 'center');
+      if (p.dry > 0 && p.ammo < WEAPONS[p.weapon].cost) this.text(c, 'NO ROUNDS', x, y + 26, 11, '#f4a867', 'center');
     }
 
     this.shots(c, sim, a);

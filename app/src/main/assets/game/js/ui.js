@@ -15,7 +15,7 @@ const roomMap = r => `<svg class="room-map" viewBox="0 0 640 400" aria-hidden="t
   `<rect class="you" x="${r.spawn[0].x - 11}" y="${r.spawn[0].y - 11}" width="22" height="22"/></svg>`;
 
 const CONTROL_HINTS = {
-  touch: { solo: 'Left thumb moves · right thumb aims and fires · AUTO fires at the nearest threat', duo: 'P1 holds the left end, P2 the right · FIRE aims at the nearest threat' },
+  touch: { solo: 'Left thumb moves · right thumb aims and fires · AUTO fires at the nearest threat', lefty: 'Right thumb moves · left thumb aims and fires · AUTO fires at the nearest threat', duo: 'P1 holds the left end, P2 the right · FIRE aims at the nearest threat' },
   pad: { solo: 'Left stick moves · right stick aims and fires · R2 fires ahead · L1 / R1 weapon', duo: 'Controller 1 is P1, controller 2 is P2 · right stick aims and fires · L1 / R1 weapon' },
   keys: { solo: 'WASD or arrows move · mouse aims and fires · Space fires · Q weapon · Esc pauses', duo: 'P1 WASD + Space, Q weapon · P2 arrows + Num 0, I J K L aims and fires' },
 };
@@ -78,9 +78,18 @@ export class UI {
       ${card('03 / TWO PLAYERS', 'deathmatch', 'Deathmatch', 'First to five. Three minutes. Settle it in the yard.')}</div></div>${this.version ? `<div class="version">${this.version === 'web' ? 'WEB BUILD' : 'V' + this.version}</div>` : ''}`;
   }
   room({ mode, scheme }) {
+    this.roomMode = mode;
     return `<div class="sheet">${bar(MODE_NAMES[mode], 'Choose your ground', 'title')}
       <div class="rooms">${ROOMS.map((r, i) => btn(`${roomMap(r)}<b>${r.name}</b><small>${r.tag}</small>`, 'room' + i, 'card')).join('')}</div>
-      <p class="hint">${CONTROL_HINTS[scheme][mode === 'solo' ? 'solo' : 'duo']}</p></div>`;
+      <p class="hint">${this.hintText(mode, scheme)}</p></div>`;
+  }
+  hintText(mode, scheme) {
+    if (scheme === 'touch' && mode === 'solo' && this.options.lefty) return CONTROL_HINTS.touch.lefty;
+    return CONTROL_HINTS[scheme][mode === 'solo' ? 'solo' : 'duo'];
+  }
+  roomHint(scheme) {
+    const el = this.panel.querySelector('.hint');
+    if (this.screen === 'room' && el) el.textContent = this.hintText(this.roomMode, scheme);
   }
   help() {
     const foe = (type, name, text) => `<li><canvas width="96" height="96" data-portrait="${type}"></canvas><div><b>${name}</b><span>${text}</span></div></li>`;

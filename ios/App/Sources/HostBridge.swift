@@ -14,6 +14,7 @@ final class HostBridge: NSObject, WKScriptMessageHandler {
     private let medium = UIImpactFeedbackGenerator(style: .medium)
     private let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private let notice = UINotificationFeedbackGenerator()
+    private let selection = UISelectionFeedbackGenerator()
     /// The page wants the screen to stay on; `GameViewController` lifts it while the app is not in front.
     private(set) var awake = false
 
@@ -69,11 +70,17 @@ final class HostBridge: NSObject, WKScriptMessageHandler {
     /// The games' own names for a buzz. iPads have no haptic motor and ignore these.
     private func haptic(_ kind: String) {
         switch kind {
+        case "tick": selection.selectionChanged()
         case "heavy": heavy.impactOccurred()
         case "medium", "confirm": medium.impactOccurred()
         case "victory", "unlock", "success": notice.notificationOccurred(.success)
         case "defeat", "death", "error": notice.notificationOccurred(.error)
         default: light.impactOccurred()
         }
+        selection.prepare()
+        light.prepare()
+        medium.prepare()
+        heavy.prepare()
+        notice.prepare()
     }
 }

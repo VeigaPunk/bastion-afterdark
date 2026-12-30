@@ -97,6 +97,85 @@ test('wave sizes, reserve refill, drums that hurt defenders, fuse chains', () =>
   assert.ok(p.hp < hp, 'nearby drum hurts'); assert.equal(sim.barrels.length, 2, 'chain consumed the left cluster only');
 });
 
+test('deathmatch: a kill on the clock-expiry tick only wins when it takes the lead', () => {
+  const lethal = (sim, owner, target) => ({ x: sim.players[target].x, y: sim.players[target].y, px: sim.players[target].x, py: sim.players[target].y, vx: 0, vy: 0, life: 1, owner, damage: 10, blast: 0, pierce: 0, hit: null, kind: 1 });
+  const runKill = (a, b) => {
+    const sim = new Sim(), inputs = [makeInput(), makeInput()];
+    sim.start('deathmatch', 0);
+    sim.players[0].kills = a; sim.players[1].kills = b; sim.dmTime = .01;
+    sim.players[1].invuln = 0;
+    sim.bullets.push(lethal(sim, 0, 1));
+    sim.update(STEP, inputs);
+    return sim;
+  };
+  const tied = runKill(1, 2); // 2-2 on the expiry tick: sudden death, not a P1 win
+  assert.equal(tied.players[0].kills, 2);
+  assert.ok(!tied.over && tied.winner === -1 && tied.events.some(e => e.t === 'toast' && /SUDDEN DEATH/.test(e.a)));
+  tied.dmTime = -1; tied.players[1].hp = 100; tied.players[1].invuln = 0; tied.hurt(tied.players[1], 100, 0);
+  assert.ok(tied.over && tied.winner === 0, 'sudden-death kill still wins');
+  const behind = runKill(0, 3); // 1-3 on the expiry tick: P2 is still ahead
+  assert.ok(behind.over && behind.winner === 1);
+  const ahead = runKill(2, 2); // 3-2 on the expiry tick: P1 takes the lead
+  assert.ok(ahead.over && ahead.winner === 0);
+});
+
+test('fuel drums hurt the defender who lit them, weapon blasts still spare their owner', () => {
+  const sim = new Sim(), inputs = [makeInput(), makeInput()];
+  sim.start('coop', 2); sim.queue.length = 0;
+  const [a, b] = sim.players, barrel = sim.barrels[0];
+  a.x = barrel.x; a.y = barrel.y; a.invuln = 0; a.hp = 100;
+  b.x = 560; b.y = 60; b.invuln = 0; b.hp = 100;
+  barrel.fuse = .05; barrel.owner = a.id;
+  for (let i = 0; i < 30; i++) sim.update(STEP, inputs);
+  assert.equal(a.hp, 75, 'shooter hurt by their own drum');
+  assert.equal(b.hp, 100, 'partner far away untouched');
+  a.hp = 100; a.invuln = 0; b.x = a.x; b.y = a.y; b.hp = 100; b.invuln = 0;
+  sim.explode({ x: a.x, y: a.y }, 55, 12, a.id);
+  assert.equal(a.hp, 100, 'weapon blast spares its owner'); assert.equal(b.hp, 75);
+});
+
+test('drum restock only refills missing drums, never stacks live ones', () => {
+  const sim = new Sim();
+  sim.start('solo', 0);
+  const initial = sim.room.barrels.length;
+  const checkNoDupes = () => {
+    const live = sim.barrels.filter(b => !b.dead);
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) assert.ok(Math.hypot(live[i].x - live[j].x, live[i].y - live[j].y) >= 8, 'stacked live drums');
+  };
+  for (const w of [3, 6, 9]) { sim.wave = w; sim.nextWave(); assert.equal(sim.barrels.filter(b => !b.dead).length, initial); checkNoDupes(); }
+  sim.barrels[0].dead = true;
+  sim.wave = 6; sim.nextWave(); // wave 7 restocks the destroyed drum at slot 0 only
+  assert.equal(sim.barrels.filter(b => !b.dead).length, initial); checkNoDupes();
+  const spot = sim.room.barrels[1];
+  sim.barrels.find(b => b.x === spot.x && b.y === spot.y).dead = true;
+  sim.players[0].x = spot.x; sim.players[0].y = spot.y; // standing on a missing spot skips restocking it
+  sim.wave = 9; sim.nextWave();
+  assert.equal(sim.barrels.filter(b => !b.dead).length, initial - 1); checkNoDupes();
+});
+
+test('crates are left for later or a partner when a player is already full', () => {
+  const sim = new Sim();
+  sim.start('coop', 0);
+  const [a, b] = sim.players;
+  a.x = b.x = 100; a.y = b.y = 100; b.hp = 50;
+  sim.crates.length = 0; sim.crates.push({ x: 100, y: 100, kind: 'health' });
+  sim.events.length = 0;
+  sim.stepCrates(STEP);
+  assert.equal(sim.crates.length, 0, 'hurt partner gets the kit a full P1 walks over');
+  assert.equal(a.hp, 100); assert.equal(b.hp, 75);
+  assert.ok(sim.events.some(e => e.t === 'pickup' && e.a === 1));
+  sim.crates.push({ x: 100, y: 100, kind: 'health' }); b.hp = 100;
+  sim.events.length = 0;
+  sim.stepCrates(STEP);
+  assert.equal(sim.crates.length, 1, 'full players leave the health kit alone');
+  assert.ok(!sim.events.some(e => e.t === 'pickup'));
+  sim.crates[0] = { x: 100, y: 100, kind: 'ammo' }; a.ammo = 160; b.ammo = 160;
+  sim.stepCrates(STEP);
+  assert.equal(sim.crates.length, 1, 'full players leave the ammo crate alone');
+  b.ammo = 40; sim.stepCrates(STEP);
+  assert.equal(sim.crates.length, 0); assert.equal(b.ammo, 72);
+});
+
 test('throughput: 120 live enemies step far inside a 60 fps budget', () => {
   const sim = new Sim(), inputs = [makeInput(), makeInput()];
   sim.start('solo', 0); sim.wave = 30; sim.queue.length = 0;

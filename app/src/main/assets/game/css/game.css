@@ -90,10 +90,10 @@ body:not([data-layout="wide"]) .vitals .hp { width: 76px; order: -1; } body:not(
 .stick, .ctl { position: absolute; display: none; }
 .touch1 .stick[data-player="0"], .touch2 .stick[data-player="1"], .touch1 .ctl[data-player="0"], .touch2 .ctl[data-player="1"] { display: grid; }
 .duo .stick[data-kind="aim"] { display: none; }
-.stick { width: calc(92px * var(--u)); height: calc(92px * var(--u)); margin: calc(-46px * var(--u)) 0 0 calc(-46px * var(--u)); border-radius: 50%; border: 2px solid #8fb56a80; background: #1c2a2059; place-items: center; pointer-events: none; opacity: .6; will-change: transform; }
-.stick span { width: 44%; height: 44%; border-radius: 50%; background: #7ba058a6; border: 2px solid #c8f07bb3; }
+.stick { width: calc(92px * var(--u)); height: calc(92px * var(--u)); margin: calc(-46px * var(--u)) 0 0 calc(-46px * var(--u)); border-radius: 50%; border: 2px solid #8fb56a80; background: #1c2a2059; place-items: center; pointer-events: none; will-change: transform; }
+.stick span { width: 44%; height: 44%; border-radius: 50%; background: #7ba058a6; border: 2px solid #c8f07bb3; opacity: .6; }
 .stick b { position: absolute; top: 100%; margin-top: 2px; font-size: calc(9px * var(--u)); letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
-.stick.on { opacity: 1; border-color: #c8f07bd9; } .stick.on b { visibility: hidden; }
+.stick.on { border-color: #c8f07bd9; } .stick.on span { opacity: 1; } .stick.on b { visibility: hidden; }
 .stick[data-kind="aim"] { border-color: #f4d07580; } .stick[data-kind="aim"] span { background: #b8a25ea6; border-color: #f4d075b3; }
 .stick.p2 { border-color: #f4a86780; } .stick.p2 span { background: #b3744199; border-color: #f4a867b3; }
 .ctl { place-items: center; align-content: center; touch-action: none; font-weight: 700; }
@@ -164,5 +164,6 @@ button.arm { color: var(--dark); background: var(--orange); border-color: var(--
 
 @media (max-height: 420px) { .modes { gap: 8px; } .modes .card { padding: 10px 16px; } .mode-no { margin-bottom: 3px; } .rooms .room-map { height: 34vh; } }
 @media (max-height: 375px) { p { font-size: 12px; } .best { margin: 8px 0 12px; } .modes .card { padding: 7px 14px; } .card b { font-size: 15px; } .set { min-height: 56px; } .sheet { gap: 10px; } }
+@media (max-width: 620px) { .title, .settings { grid-template-columns: minmax(0, 1fr); } .title > *, .set { min-width: 0; } .rooms { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); } }
 @media (orientation: portrait) { .title, .settings, .manual { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; } }

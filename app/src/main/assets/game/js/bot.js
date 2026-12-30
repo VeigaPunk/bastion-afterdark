@@ -1,5 +1,5 @@
 /* A simple defender AI. It plays the attract demo behind the title screen and drives the headless tests. */
-import { W, H } from './data.js';
+import { W, H, MAX_AMMO, MAX_HP } from './data.js';
 
 function lineOfFire(sim, a, b) {
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12);
@@ -25,6 +25,7 @@ export function botInput(sim, id, out) {
   // Drift toward supplies, else circle the room.
   let goal = null, gd = Infinity;
   for (const c of sim.crates) {
+    if (c.kind === 'health' ? p.hp >= MAX_HP : p.ammo >= MAX_AMMO) continue; // a full player leaves crates be
     const d = Math.hypot(c.x - p.x, c.y - p.y) * (c.kind === 'health' ? (p.hp < 70 ? .5 : 3) : p.ammo < 60 ? .7 : 1.6);
     if (d < gd) { gd = d; goal = c; }
   }

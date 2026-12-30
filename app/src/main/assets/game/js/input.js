@@ -41,9 +41,15 @@ export class Input {
     addEventListener('keydown', e => this.key(e, true));
     addEventListener('keyup', e => this.key(e, false));
     addEventListener('gamepaddisconnected', () => {
-      const wasPad = this.scheme.some((s, i) => s === 'pad' && i < this.players);
+      const had = this.pads.map((p, i) => p && i < this.players && this.scheme[i] === 'pad' ? p.index : -1);
       this.poll(0);
-      if (wasPad && this.scheme.some((s, i) => s !== 'pad' && i < this.players)) this.on.lost();
+      let lost = false;
+      for (let i = 0; i < 2; i++) {
+        if (had[i] < 0 || this.pads[i]?.index === had[i]) continue;
+        if (this.scheme[i] === 'pad') this.setScheme(i, this.home);
+        lost = true;
+      }
+      if (lost) this.on.lost();
     });
   }
 
@@ -154,18 +160,29 @@ export class Input {
     if (/^Digit[1-6]$/.test(e.code)) this.on.select(0, Number(e.code[5]) - 1);
   }
   menuKey(e) {
+    if (e.code === 'Tab') { document.body.classList.add('nav-ring'); return; }
     const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.code];
-    if (dir) { e.preventDefault(); this.on.nav(dir); }
-    else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); this.on.accept(); }
-    else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { e.preventDefault(); this.on.back(); }
-    else if (/^Digit[1-3]$/.test(e.code) && !e.repeat) this.on.quick(Number(e.code[5]) - 1);
+    if (dir) { e.preventDefault(); this.setScheme(0, 'keys'); this.on.nav(dir); }
+    else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); this.setScheme(0, 'keys'); this.on.accept(); }
+    else if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { e.preventDefault(); this.setScheme(0, 'keys'); this.on.back(); }
+    else if (/^Digit[1-3]$/.test(e.code) && !e.repeat) { this.setScheme(0, 'keys'); this.on.quick(Number(e.code[5]) - 1); }
   }
 
   /* ---------- gamepads ---------- */
   poll(now) {
-    const list = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(p => p && p.connected);
+    const raw = navigator.getGamepads ? navigator.getGamepads() : [], live = [];
+    for (const p of raw) if (p && p.connected) live.push(p);
+    // Keep a controller in its slot so unplugging one never hands another player a new stick.
     for (let i = 0; i < 2; i++) {
-      const pad = this.pads[i] = list[i] || null, held = this.padHeld[i];
+      const id = this.pads[i]?.index;
+      this.pads[i] = id === undefined ? null : live.find(p => p.index === id) || null;
+    }
+    for (const p of live) if (!this.pads.some(q => q && q.index === p.index)) {
+      const free = this.pads.indexOf(null);
+      if (free >= 0) this.pads[free] = p;
+    }
+    for (let i = 0; i < 2; i++) {
+      const pad = this.pads[i], held = this.padHeld[i];
       if (!pad) { held.clear(); if (this.scheme[i] === 'pad') this.setScheme(i, this.home); continue; }
       const pressed = b => { const n = pad.buttons[b]; return !!n && (n.pressed || n.value > .35); };
       let used = Math.hypot(pad.axes[0] || 0, pad.axes[1] || 0) > .4 || Math.hypot(pad.axes[2] || 0, pad.axes[3] || 0) > .4;

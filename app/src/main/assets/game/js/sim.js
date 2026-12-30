@@ -79,7 +79,7 @@ export class Sim {
       p.ammo = Math.min(MAX_AMMO, p.ammo + (wave > 1 ? 24 : 0));
     }
     if (wave > 1 && wave % 3 === 1) for (const b of this.room.barrels) {
-      if (this.players.every(s => !(Math.hypot(s.x - b.x, s.y - b.y) <= 70))) this.barrels.push({ x: b.x, y: b.y, dead: false, fuse: -1, owner: -1 });
+      if (!this.barrels.some(o => !o.dead && Math.hypot(o.x - b.x, o.y - b.y) < 8) && this.players.every(s => !(Math.hypot(s.x - b.x, s.y - b.y) <= 70))) this.barrels.push({ x: b.x, y: b.y, dead: false, fuse: -1, owner: -1 });
     }
     this.toast('WAVE ' + String(wave).padStart(2, '0') + (wave === 3 ? ' / EMBERS INBOUND' : wave === 5 ? ' / HEAVY CONTACT' : '') + (revived ? '\nPARTNER BACK IN THE FIGHT' : ''));
     this.sfx('wave');
@@ -197,7 +197,7 @@ export class Sim {
       if (owner >= 0 && owner !== p.id) {
         const o = this.players[owner];
         o.kills++;
-        if (o.kills >= 5 || this.dmTime <= 0) this.finish(owner);
+        if (o.kills >= 5 || (this.dmTime <= 0 && o.kills > this.players[1 - o.id].kills)) this.finish(owner);
       }
     } else if (this.players.length === 2) this.toast('P' + (p.id + 1) + ' DOWN / CLEAR THE WAVE TO REVIVE', 2);
   }
@@ -239,14 +239,14 @@ export class Sim {
     }
   }
 
-  explode(p, radius, damage, owner = -1) {
+  explode(p, radius, damage, owner = -1, spareOwner = true) {
     this.blasts.push({ x: p.x, y: p.y, r: radius, life: .34 });
     this.shake = Math.max(this.shake, 5);
     this.sfx('explode'); this.emit('explode', radius);
     this.burst(p, '#f5b666', 22);
     this.stain(p.x, p.y, radius * .2, '#141a14');
     for (const e of this.enemies) if (!e.dead && near(p, e, radius)) { e.hp -= damage; if (e.hp <= 0) this.kill(e, owner); else e.flash = .13; }
-    for (const s of this.players) if (s.id !== owner && near(p, s, radius * .8)) this.hurt(s, 25, owner);
+    for (const s of this.players) if ((!spareOwner || s.id !== owner) && near(p, s, radius * .8)) this.hurt(s, 25, owner);
     for (const b of this.barrels) if (!b.dead && b.fuse < 0 && near(p, b, radius)) { b.fuse = .12; b.owner = owner; }
   }
 
@@ -265,7 +265,7 @@ export class Sim {
     this.enemies = compact(this.enemies, alive);
     for (let i = 0; i < this.barrels.length; i++) {
       const b = this.barrels[i];
-      if (!b.dead && b.fuse >= 0) { b.fuse -= dt; if (b.fuse <= 0) { b.dead = true; this.explode(b, 55, 12, b.owner); } }
+      if (!b.dead && b.fuse >= 0) { b.fuse -= dt; if (b.fuse <= 0) { b.dead = true; this.explode(b, 55, 12, b.owner, false); } }
     }
     compact(this.barrels, alive);
     this.stepCrates(dt);
@@ -434,6 +434,7 @@ export class Sim {
     for (let i = crates.length - 1; i >= 0; i--) for (const p of players) {
       const c = crates[i];
       if (p.hp <= 0 || !near(p, c, 18)) continue;
+      if (c.kind === 'health' ? p.hp >= MAX_HP : p.ammo >= MAX_AMMO) continue;
       const health = c.kind === 'health';
       if (health) p.hp = Math.min(MAX_HP, p.hp + 25); else p.ammo = Math.min(MAX_AMMO, p.ammo + 32);
       this.sfx('pickup'); this.emit('pickup', p.id, c.kind);

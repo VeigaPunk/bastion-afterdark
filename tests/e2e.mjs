@@ -20,7 +20,7 @@ const DEVICES = {
 };
 const FAKE_PADS = () => {
   const pads = window.__pads = [];
-  window.__pad = (i, axes, held = []) => { pads[i] = { id: 'fake', index: i, connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: held.includes(b), touched: false, value: held.includes(b) ? 1 : 0 })) }; };
+  window.__pad = (i, axes, held = []) => { pads[i] = { id: 'fake', index: i, connected: true, mapping: 'standard', axes, buttons: Array.from({ length: 17 }, (_, b) => ({ pressed: held.includes(b), touched: false, value: held.includes(b) ? 1 : 0 })), vibrationActuator: { playEffect: (t, o) => { (window.__rumbles ||= []).push([t, o]); return Promise.resolve(); } } }; };
   navigator.getGamepads = () => pads;
 };
 
@@ -260,8 +260,82 @@ async function extras() {
   await g.ctx.close();
 }
 
+async function regressions() {
+  console.log('\ndevice handoffs, haptics, danger and controller slots');
+  const g = await open('phone', FAKE_PADS);
+  const press = async (i, b) => { await g.page.evaluate(([i, b]) => window.__pad(i, [0, 0, 0, 0], [b]), [i, b]); await g.wait(80); await g.page.evaluate(i => window.__pad(i, [0, 0, 0, 0]), i); await g.wait(80); };
+  await press(0, 13); // navigate with a controller, then switch to tapping the screen
+  await g.tap('[data-action="solo"]'); await g.wait(80);
+  check('tapping Solo after pad menu nav refreshes the touch room hint', (await g.snap()).scheme[0] === 'touch' && (await g.page.locator('#panel .hint').textContent()).startsWith('Left thumb'));
+  await g.page.evaluate(() => window.__pad(0, [0, -1, 0, 0])); await g.wait(80);
+  await g.page.evaluate(() => window.__pad(0, [0, 0, 0, 0])); await g.wait(80);
+  check('room hint follows a controller stick used on room select', (await g.page.locator('#panel .hint').textContent()).startsWith('Left stick'));
+  await g.tap('[data-action="room0"]'); await g.wait(100);
+  check('tapping a room starts with visible touch controls', (await g.snap()).scheme[0] === 'touch' && await g.page.locator('.stick').first().isVisible());
+
+  await g.page.tap('#pause'); await g.wait(80);
+  await g.page.evaluate(() => { const b = document.querySelector('[data-action="title"]'); b.click(); b.click(); }); await g.wait(100);
+  await g.page.evaluate(() => window.__pad(0, [0, 0, 1, 0])); await g.wait(80);
+  await g.page.evaluate(() => window.__pad(0, [0, 0, 0, 0])); await g.wait(80);
+  await g.page.keyboard.press('Digit1'); await g.wait(60); await g.page.keyboard.press('Digit2'); await g.wait(100);
+  let s = await g.snap();
+  check('keyboard menu keys after pad nav start with keys scheme', s.state === 'playing' && s.scheme[0] === 'keys', `${s.state} ${s.scheme}`);
+
+  await g.page.evaluate(() => { window.__rumbles = []; window.__bastionTest.hurt(0, 10); }); await g.wait(200);
+  check('controller rumbles on hurt with haptics on', (await g.page.evaluate(() => window.__rumbles.length)) >= 1);
+  await g.page.keyboard.press('Escape'); await g.wait(80);
+  await g.tap('[data-action="settings"]'); await g.tap('[data-toggle="haptics"]'); await g.tap('[data-action="settingsdone"]');
+  await g.tap('[data-action="resume"]'); await g.wait(1700);
+  await g.page.evaluate(() => { window.__rumbles = []; window.__bastionTest.hurt(0, 10); }); await g.wait(200);
+  check('haptics off stops controller rumble', (await g.page.evaluate(() => window.__rumbles.length)) === 0);
+
+  await g.test('heal'); await g.test('hurt', 0, 80); await g.wait(250);
+  check('low-health danger shows', await g.page.evaluate(() => document.querySelector('#danger').classList.contains('on')));
+  await g.page.tap('#pause'); await g.wait(100);
+  check('low-health danger hides on pause', !(await pageClass(g)));
+  await g.resume();
+  check('low-health danger returns after resume', (await g.snap()).players[0].hp <= 30 && await pageClass(g));
+
+  await g.page.tap('#pause'); await g.wait(80);
+  await g.page.evaluate(() => { const b = document.querySelector('[data-action="title"]'); b.click(); b.click(); }); await g.wait(100);
+  await g.tap('[data-action="coop"]'); await g.tap('[data-action="room0"]'); await g.wait(100);
+  await g.page.evaluate(() => { window.__pad(0, [1, 0, 0, 0]); window.__pad(1, [-1, 0, 0, 0]); }); await g.wait(100);
+  await g.page.evaluate(() => { window.__pad(0, [0, 0, 0, 0]); window.__pad(1, [0, 0, 0, 0]); });
+  check('two controllers drive co-op schemes', (await g.snap()).scheme.join() === 'pad,pad');
+  await g.page.evaluate(() => { window.__pad(2, [0, 0, 0, 0]); window.__pads[2] = null; dispatchEvent(new Event('gamepaddisconnected')); }); await g.wait(80);
+  check('unassigned controller disconnect does not pause co-op', (await g.snap()).state === 'playing');
+  await g.page.evaluate(() => { window.__pads[0] = null; dispatchEvent(new Event('gamepaddisconnected')); }); await g.wait(80);
+  check('P1 controller disconnect pauses co-op', (await g.snap()).state === 'paused');
+  await g.resume();
+  const before = (await g.snap()).players;
+  await g.page.evaluate(() => window.__pad(1, [1, 0, 0, 0])); await g.wait(400);
+  await g.page.evaluate(() => window.__pad(1, [0, 0, 0, 0]));
+  s = await g.snap();
+  check('remaining controller keeps P2 slot and steers P2 only', s.players[1].x > before[1].x + 20 && Math.abs(s.players[0].x - before[0].x) < 5 && s.scheme[1] === 'pad', `P1 ${before[0].x.toFixed(0)}->${s.players[0].x.toFixed(0)}, P2 ${before[1].x.toFixed(0)}->${s.players[1].x.toFixed(0)}`);
+
+  // iOS Control Center / app switcher: __bastionLifecycle('pause') while the page stays visible.
+  await g.page.evaluate(() => {
+    const ctx = document.querySelector('#game').getContext('2d'), drawImage = ctx.drawImage.bind(ctx);
+    window.__arenaDraws = 0;
+    ctx.drawImage = (...a) => { if (a.length === 3) window.__arenaDraws++; return drawImage(...a); }; // 3 args = the floor, once per draw
+    window.__bastionLifecycle('pause');
+  });
+  await g.wait(150);
+  const heldDraws = await g.page.evaluate(() => window.__arenaDraws), f0 = (await g.snap()).frames;
+  await g.wait(250);
+  s = await g.snap();
+  check('shell pause stops redrawing the arena while rAF keeps running', s.state === 'paused' && s.frames > f0 && (await g.page.evaluate(() => window.__arenaDraws)) === heldDraws);
+  await g.page.evaluate(() => window.__bastionInsets(0, 0, 0, 0)); await g.wait(100);
+  const insetDraws = await g.page.evaluate(() => window.__arenaDraws);
+  await g.page.evaluate(() => window.__bastionLifecycle('resume')); await g.wait(150);
+  const back = await g.page.evaluate(() => ({ draws: window.__arenaDraws, px: [...document.querySelector('#game').getContext('2d').getImageData(0, 0, 1, 1).data] }));
+  check('insets while shell-paused and resume each redraw a full pause screen', s.state === 'paused' && insetDraws > heldDraws && back.draws > insetDraws && back.px[0] + back.px[1] + back.px[2] > 0);
+  await g.ctx.close();
+}
+function pageClass(g) { return g.page.evaluate(() => document.querySelector('#danger').classList.contains('on')); }
+
 try {
-  await solo('phone', ''); await duo('phone', ''); await devices(); await solo('tablet', 'tablet-'); await duo('tablet', 'tablet-'); await extras();
+  await solo('phone', ''); await duo('phone', ''); await devices(); await regressions(); await solo('tablet', 'tablet-'); await duo('tablet', 'tablet-'); await extras();
 } finally { await browser.close(); site.close(); }
 check('no console errors, page errors or outside requests', problems.length === 0, [...new Set(problems)].join(' | '));
 console.log(`\n${results.filter(Boolean).length}/${results.length} checks passed`);

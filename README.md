@@ -15,7 +15,7 @@ lighting, haptics and a proper mobile shell.
 
 ## Install
 
-**[Download bastion-afterdark-1.0.0.apk](https://github.com/VeigaPunk/bastion-afterdark/raw/main/release/bastion-afterdark-1.0.0.apk)**
+**[Download bastion-afterdark-1.0.1.apk](https://github.com/VeigaPunk/bastion-afterdark/raw/main/release/bastion-afterdark-1.0.1.apk)**
 and open it on your device (Android 7.0 or newer). You may need to allow installs from your browser
 or file manager. The signed APK also lives in [`release/`](release/) with its checksum, and on the
 [Releases](../../releases) page.
